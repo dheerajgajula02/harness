@@ -1,0 +1,15 @@
+{
+  "binary_mb": 163.4,
+  "startup_ms": 13,
+  "idle_pss_mb": 69.7,
+  "stress_peak_pss_mb": 74.2,
+  "stress_wall_s": 12.3,
+  "stress_cpu_s": 3.48,
+  "task_peak_pss_mb": 52.3,
+  "task_wall_s": 10.0,
+  "task_cpu_s": 0.19,
+  "task_pass": "3/3",
+  "date": "2026-11-13 23:43",
+  "model": "gemini-3.1-flash-lite",
+  "machine": "2 CPU, 1024 MB RAM"
+}
