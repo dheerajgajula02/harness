@@ -8,4 +8,4 @@ Harness is a standard-library-only Go coding agent distributed as a single stati
 - Bound tool output and history growth. Stream encoded messages and session records. Avoid new dependencies and idle background work.
 - Preserve the JSON CLI contract advertised by `harness version --json`. Keep the first `start` and last `done` events, stable field names, session locking, and cache-stable requests across processes.
 - Keep tool and MCP processes detached from the terminal. The interactive `!cmd` escape deliberately uses the terminal. Project `.env` and `.mcp.json` files are never auto-loaded.
-- Use `go test -race ./...` for MCP changes and `MD_FUZZ=1 go test -run Streaming` for streaming Markdown changes.
+- Use `go test -race ./...` for MCP changes and `MD_FUZZ=1 go test ./internal/cli -run Streaming` for streaming Markdown changes.

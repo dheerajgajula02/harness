@@ -1,3 +1,6 @@
 .env
 /harness
 __pycache__/
+
+/release/harness-*
+/release/SHA256SUMS

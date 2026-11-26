@@ -15,6 +15,7 @@ Only the agent's own processes are measured (matched by executable path, includi
 daemons it spawns); commands run by its tools are not counted.
 """
 import json, os, pty, select, shutil, signal, statistics, subprocess, sys, tempfile, threading, time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -350,11 +351,12 @@ def test_static(agent):
 
 
 def go_loc(src):
-    n = 0
-    for f in os.listdir(src):
-        if f.endswith(".go") and not f.endswith("_test.go"):
-            n += sum(1 for line in open(os.path.join(src, f)) if line.strip())
-    return n
+    root = Path(src)
+    files = [*root.glob("*.go"), *(root / "cmd").rglob("*.go"), *(root / "internal").rglob("*.go")]
+    return sum(
+        sum(bool(line.strip()) for line in path.read_text().splitlines())
+        for path in files if not path.name.endswith("_test.go")
+    )
 
 
 def measure(agent, base, key, runs):

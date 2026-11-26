@@ -2,19 +2,38 @@
 
 Harness is a lightweight coding agent for Linux. Use it in a terminal or run it as a subprocess from your own app. It builds to one static Go binary, uses only the Go standard library, and connects to a model through an OpenAI-compatible streaming API.
 
-## Build and run
+## Download
 
-Requires Linux, Bash, Go 1.26 or newer, and access to an OpenAI-compatible provider that supports tool calls.
+Download the [Linux x86-64 binary](https://github.com/dheerajgajula02/harness/releases/latest/download/harness-linux-amd64) and the [SHA-256 checksums](https://github.com/dheerajgajula02/harness/releases/latest/download/SHA256SUMS) into the same directory, then run:
+
+```sh
+sha256sum -c SHA256SUMS
+chmod +x harness-linux-amd64
+./harness-linux-amd64 version
+```
+
+## Build from a specific revision
+
+Install Git, Bash, and Go 1.26 or newer on Linux. The build uses only the Go standard library.
 
 ```sh
 git clone https://github.com/dheerajgajula02/harness.git
 cd harness
+git checkout --detach v0.3.1
 ./build.sh
+./harness version
+```
+
+Replace `v0.3.1` with a release tag or commit SHA to build that revision, or use `git switch main` to build the latest source. `./build.sh` writes the static binary to `./harness`. To install the revision you've checked out, run `./install.sh`. It installs to `~/.local/bin` by default, or to the directory specified by `PREFIX`.
+
+### First run
+
+```sh
 ./harness auth login
 ./harness
 ```
 
-Enter the provider's base URL, API key, and model when prompted. Login checks the provider's models endpoint and saves credentials locally with mode `0600`. Run `./harness models` to list models and `./harness --help` for CLI options. Use `./install.sh` to install into `~/.local/bin`, or set `PREFIX` to another directory.
+For a downloaded binary, use `./harness-linux-amd64` in those commands. Enter the base URL, API key, and model for an OpenAI-compatible provider with tool calling support. Login checks the provider's models endpoint and saves credentials locally with mode `0600`. Run `./harness models` to list models and `./harness --help` for CLI options.
 
 ### Working in a project
 
@@ -56,25 +75,35 @@ harness sessions show demo --json --tail 10
 - Read stdout as newline-delimited JSON. A run starts with `start` and ends with `done`. Read diagnostics from stderr. Use `done.status` and `done.error_code` for application state. A session lock prevents concurrent writers. Exit code 3 indicates that the session is in use.
 - Use `--input jsonl --json` to keep one process open per session. Write one JSON object per line, such as `{"type":"user","text":"Explain this project"}`, `{"type":"cancel"}`, or `{"type":"compact"}`. Wait for `turn_done` before closing stdin. Closing stdin ends the process and cancels an active turn.
 - For one-shot runs, send SIGINT to cancel. Keep the model, tools, and settings consistent across runs to help the provider reuse the prompt prefix.
-- See [events.go](events.go), [input.go](input.go), and [sessions_cmd.go](sessions_cmd.go) for the protocol and session commands. [events_test.go](events_test.go) and [bottie_v2_test.go](bottie_v2_test.go) show how the contract is exercised.
+- See [events.go](internal/cli/events.go), [input.go](internal/cli/input.go), and [sessions_cmd.go](internal/cli/sessions_cmd.go) for the protocol and session commands. [events_test.go](internal/cli/events_test.go) and [bottie_v2_test.go](internal/cli/bottie_v2_test.go) show how the contract is exercised.
 
 ## Performance
 
-Recorded for the 0.3.0 integration work on a Linux container with one CPU and 512 MB RAM. Memory is proportional set size (PSS), which apportions shared pages across processes. External tool and MCP processes are measured separately.
+Recorded for the 0.3.1 release on a Linux container with one CPU and 512 MB RAM. Memory is proportional set size (PSS), which apportions shared pages across processes. External tool and MCP processes are measured separately.
 
 | Metric | Harness | jcode baseline |
 | --- | ---: | ---: |
 | Idle PSS | 5.6 MB | 79.7 MB |
-| Peak PSS during 60 large tool calls | 9.3 MB | 78.6 MB |
+| Peak PSS during 60 large tool calls | 9.4 MB | 78.6 MB |
 | Peak PSS during the same stress run with JSON events | 9.3 MB | — |
 | Startup | 2 ms | 10 ms |
 | Binary size | 5.9 MB | 163.4 MB |
 
-A separate 360-tool-call regression test measured 2.5 MB peak Go heap against its 8 MB limit. The stress test uses a controlled model stub. Live-model timing and cache measurements for this run are unavailable because the provider rejected authentication. See [BENCHMARKS.md](BENCHMARKS.md) for the full results and measurement context.
+A separate 360-tool-call regression test measured 2.3 MB peak Go heap against its 8 MB limit. The stress test uses a controlled model stub. Live-model timing and cache measurements for this run are unavailable because the provider rejected authentication. See [BENCHMARKS.md](BENCHMARKS.md) for the full results and measurement context.
 
 ## Contribute
 
-Start with [AGENTS.md](AGENTS.md) for project conventions. The entry point is [main.go](main.go). The agent loop lives in [agent.go](agent.go), the model client in [openai.go](openai.go), and session storage in [session.go](session.go).
+Start with [AGENTS.md](AGENTS.md) for project conventions.
+
+| Directory | Responsibility |
+| --- | --- |
+| [cmd/harness](cmd/harness) | Executable entry point |
+| [internal/cli](internal/cli) | CLI commands, agent loop, provider requests, session storage, and integrations |
+| [internal/transport](internal/transport) | Shared HTTP/1.1 client and TLS verification |
+| [internal/markdown](internal/markdown) | Streaming Markdown parser and renderer |
+| [internal/termwidth](internal/termwidth) | Terminal cell widths and generated Unicode tables |
+| [internal/slash](internal/slash) | Slash-command definitions, help, and completion ranking |
+| [scripts](scripts) and [bench](bench) | Build verification, benchmarks, and benchmark fixtures |
 
 On an isolated Linux development machine, run `go test ./...` and `scripts/memcheck.sh`. The memory gate checks idle PSS against the 14 MB budget and runs the 360-tool-call heap test. It requires Python 3. Use `scripts/bench.py` for before-and-after measurements and set `BENCH_HOST` to an SSH sandbox you control. The harness builds on the controller and measured commands run on the sandbox.
 
